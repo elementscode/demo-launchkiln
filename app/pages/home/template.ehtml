@@ -5,6 +5,13 @@ import type { Listener } from "@elements/app";
 import { Site } from "#app/shared/templates/site";
 import { Faq, Plan, formatPrice } from "#app/shared/services/content";
 import { WaitlistTotal, joinWaitlist } from "#app/shared/services/waitlist";
+import { Accordion, AccordionItem } from "@elements/ui/accordion";
+import { Avatar } from "@elements/ui/avatar";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent, CardFooter } from "@elements/ui/card";
+import { Input } from "@elements/ui/input";
 import { HeroInvoice, InvoiceShot, PaymentsShot, RemindersShot } from "./screens";
 
 interface JoinState {
@@ -20,7 +27,6 @@ interface Quote {
   text: string;
   name: string;
   role: string;
-  hue: number;
 }
 
 const QUOTES: Quote[] = [
@@ -31,7 +37,6 @@ const QUOTES: Quote[] = [
     text: "I used to lose a Friday every month to chasing invoices. Now the reminders go out on their own and I find out a client paid from a notification.",
     name: "Mara Lindqvist",
     role: "Brand designer, Stockholm",
-    hue: 18,
   },
   {
     id: "q2",
@@ -40,7 +45,6 @@ const QUOTES: Quote[] = [
     text: "The pay button on the invoice is the whole thing. Clients who used to take six weeks pay the same afternoon, because it takes them ten seconds.",
     name: "Kofi Mensah",
     role: "Founder, Harbor & Pine",
-    hue: 150,
   },
   {
     id: "q3",
@@ -49,7 +53,6 @@ const QUOTES: Quote[] = [
     text: "Bank transfers used to arrive with no reference and I would spend an evening matching them. Launchkiln matches them before I've seen the email.",
     name: "Priya Patel",
     role: "Studio lead, Juniper Health",
-    hue: 262,
   },
 ];
 
@@ -64,10 +67,6 @@ function onJoin(form: JoinState, ref: string) {
     form.error = err.message;
     form.busy = false;
   }
-}
-
-function initials(name: string): string {
-  return name.split(" ").map((w) => w[0]).join("");
 }
 
 function peopleLabel(n: number): string {
@@ -89,19 +88,17 @@ function peopleLabel(n: number): string {
   <div class="lk-join stack is-sm">
     <form onsubmit={() => onJoin(form, ref)} aria-label="Join the waitlist">
       <label class="sr-only" for={`join-${label}`}>{label}</label>
-      <input id={`join-${label}`}
-             class={["is-lg", form.error && "is-error"]}
-             type="email"
+      <Input type="email"
+             size="lg"
              name="email"
              value={form.email}
-             autocomplete="email"
-             autocapitalize="none"
-             spellcheck={false}
+             invalid={!!form.error}
              placeholder="you@studio.com"
-             required>
-      <button type="submit" class="is-primary is-lg" disabled={form.busy}>Join the waitlist</button>
+             attrs={{ id: `join-${label}`, autocomplete: "email", autocapitalize: "none", spellcheck: "false" }}
+             required />
+      <Button type="submit" variant="primary" size="lg" loading={form.busy}>Join the waitlist</Button>
     </form>
-    <p e:if={form.error} class="error" role="alert">{form.error}</p>
+    <Alert e:if={form.error} variant="danger" description={form.error} />
     <p class="hint"><span class="lk-count">{peopleLabel(count.value)}</span> already in line. Invite friends to move up.</p>
   </div>
 </JoinBox>
@@ -127,9 +124,8 @@ function peopleLabel(n: number): string {
             <p class="lk-eyebrow"><span>Private beta</span> Opening early next year</p>
             <h1>Send the invoice. We'll chase it.</h1>
             <p class="lede">Launchkiln is invoicing for freelancers and small studios. Invoices in a minute, reminders that go out on their own, and payments matched the moment they land.</p>
-            <div e:if={ref} class="callout is-accent lk-invite">
-              A friend invited you. Joining through their link moves them up the list.
-            </div>
+            <Alert e:if={ref} variant="accent" role="none" class="lk-invite"
+                   description="A friend invited you. Joining through their link moves them up the list." />
             <JoinBox {ref} {count} />
           </div>
 
@@ -195,7 +191,7 @@ function peopleLabel(n: number): string {
               <p class="lk-quote-result">{q.result}<small>{q.resultLabel}</small></p>
               <blockquote>{q.text}</blockquote>
               <figcaption>
-                <span class="lk-quote-avatar" style={`--hue: ${q.hue}`}>{initials(q.name)}</span>
+                <Avatar alt={q.name} />
                 <span><strong>{q.name}</strong>{q.role}</span>
               </figcaption>
             </figure>
@@ -210,22 +206,22 @@ function peopleLabel(n: number): string {
             </div>
 
             <div class="lk-plans">
-              <div e:for={plan of plans} class={["card", "lk-plan", plan.highlighted && "is-highlighted"]}>
-                <div class="card-body stack is-lg">
+              <Card e:for={plan of plans} class={["lk-plan", plan.highlighted && "is-highlighted"].filter(Boolean).join(" ")}>
+                <CardContent class="stack is-lg">
                   <div class="lk-plan-name row">
                     <h3>{plan.name}</h3>
-                    <span e:if={plan.highlighted} class="pill is-accent">Most popular</span>
+                    <Badge e:if={plan.highlighted} variant="accent">Most popular</Badge>
                   </div>
                   <p class="lk-price">{formatPrice(plan.priceCents)}<small e:if={plan.priceCents > 0}>/ month</small></p>
                   <p class="hint">{plan.blurb}</p>
                   <ul class="lk-facts stack is-sm">
                     <li e:for={feature of plan.features} e:key={(feature: string) => feature}><Check /> {feature}</li>
                   </ul>
-                </div>
-                <div class="card-foot">
-                  <a class={["button", plan.highlighted && "is-primary"]} href="#join">{plan.cta}</a>
-                </div>
-              </div>
+                </CardContent>
+                <CardFooter>
+                  <Button variant={plan.highlighted ? "primary" : "outline"} block href="#join">{plan.cta}</Button>
+                </CardFooter>
+              </Card>
             </div>
           </div>
         </section>
@@ -237,12 +233,11 @@ function peopleLabel(n: number): string {
               <p class="lede">Anything else? Reply to your waitlist email and a person will answer.</p>
             </div>
 
-            <div>
-              <details e:for={faq of faqs}>
-                <summary>{faq.question}</summary>
+            <Accordion multiple class="lk-faq-list">
+              <AccordionItem e:for={faq of faqs} value={faq.id} title={faq.question}>
                 <p>{faq.answer}</p>
-              </details>
-            </div>
+              </AccordionItem>
+            </Accordion>
           </div>
         </section>
 

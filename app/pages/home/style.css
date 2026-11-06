@@ -8,6 +8,7 @@
   align-items: center;
   gap: var(--space-16);
   padding-block: var(--space-20) var(--space-24);
+  overflow-x: clip;
 }
 
 .lk-hero h1 {
@@ -205,19 +206,6 @@
   color: var(--ink-soft);
 }
 
-.lk-quote-avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: hsl(var(--hue) 70% 92%);
-  color: hsl(var(--hue) 55% 32%);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-}
-
 .lk-quote figcaption strong {
   display: block;
   color: var(--ink);
@@ -276,19 +264,6 @@
   margin: 0;
 }
 
-.lk-plan .card-foot {
-  justify-content: stretch;
-}
-
-.lk-plan .card-foot .button {
-  flex: 1;
-}
-
-.lk-pricing-note {
-  margin-top: var(--space-8);
-  color: var(--ink-soft);
-}
-
 .lk-faq {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
@@ -296,60 +271,17 @@
   align-items: start;
 }
 
+.lk-faq-list p {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--ink-soft);
+  line-height: var(--leading-relaxed);
+}
+
 .lk-faq .lk-section-head {
   position: sticky;
   top: var(--space-24);
   margin: 0;
-}
-
-.lk-faq details {
-  padding: var(--space-5) 0;
-  border-top: 1px solid var(--rule);
-}
-
-.lk-faq details:last-child {
-  border-bottom: 1px solid var(--rule);
-}
-
-.lk-faq summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  list-style: none;
-  cursor: pointer;
-}
-
-.lk-faq summary::-webkit-details-marker {
-  display: none;
-}
-
-.lk-faq summary::after {
-  content: "+";
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--rule);
-  border-radius: 50%;
-  color: var(--ink-soft);
-  font-weight: var(--weight-medium);
-  line-height: 1;
-  transition: transform var(--duration-normal) var(--ease-out);
-}
-
-.lk-faq details[open] summary::after {
-  transform: rotate(45deg);
-}
-
-.lk-faq details p {
-  margin: var(--space-3) 0 0;
-  max-width: 60ch;
-  color: var(--ink-soft);
-  line-height: var(--leading-relaxed);
 }
 
 .lk-closing {
@@ -414,7 +346,14 @@
     order: 0;
   }
 
-  .lk-faq .lk-section-head {
+  .lk-faq-list p {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--ink-soft);
+  line-height: var(--leading-relaxed);
+}
+
+.lk-faq .lk-section-head {
     position: static;
   }
 
