@@ -6,6 +6,8 @@
 
 A home page with pricing and FAQ, a blog, and a waitlist where referral links move people up the list live, plus an admin for posts, plans and CSV export.
 
+Launchkiln uses the `marketing` theme from @elements/ui.
+
 [Run this app on your machine](https://elements.dev/demos/01a0f417-e8ad-7900-b01b-5aee50c6ca2f). Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want.
 
 ## How it's built
