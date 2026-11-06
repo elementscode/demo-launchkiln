@@ -1,8 +1,4 @@
-/* Shared by the pricing and FAQ editors: a notice line and card grids. */
-
-.ed-notice {
-  margin: 0 0 var(--space-5);
-}
+/* Shared by the pricing and FAQ editors: card grids. */
 
 .ed-grid {
   display: grid;
@@ -27,18 +23,4 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
-}
-
-.ed-price {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-}
-
-.ed-price span {
-  color: var(--ink-dim);
-}
-
-.ed-card textarea {
-  min-height: 7rem;
 }

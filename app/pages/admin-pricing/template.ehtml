@@ -1,6 +1,17 @@
 import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { ValidationError } from "@elements/app";
+import { Card, CardHeader, CardTitle, CardAction, CardContent, CardFooter } from "@elements/ui/card";
+import { Field } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
+import { NumberInput } from "@elements/ui/number-input";
+import { Textarea } from "@elements/ui/textarea";
+import { Checkbox } from "@elements/ui/checkbox";
+import { Label } from "@elements/ui/label";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { AlertDialog, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@elements/ui/alert-dialog";
+import { toast } from "@elements/ui/toast";
 import { AdminShell } from "#app/shared/templates/admin-shell";
 import { Plan, deletePlan, formatPrice, savePlan } from "#app/shared/services/content";
 
@@ -8,19 +19,18 @@ interface PlanForm {
   id: string;
   planId: string | null;
   name: string;
-  price: number;
+  price: number | null;
   blurb: string;
   featuresText: string;
   cta: string;
   highlighted: boolean;
-  sortOrder: number;
+  sortOrder: number | null;
   saving: boolean;
   errors: Record<string, string[]>;
 }
 
 interface PricingState {
   plans: PlanForm[];
-  notice: string;
   added: number;
 }
 
@@ -64,17 +74,17 @@ function onSave(state: PricingState, form: PlanForm) {
   try {
     let plans = savePlan(form.planId, {
       name: form.name,
-      priceCents: Math.round(Number(form.price) * 100),
+      priceCents: Math.round((form.price ?? 0) * 100),
       blurb: form.blurb,
       features: form.featuresText.split("\n"),
       cta: form.cta,
       highlighted: form.highlighted,
-      sortOrder: Number(form.sortOrder),
+      sortOrder: form.sortOrder ?? 0,
     });
 
     let unsaved = state.plans.filter((p) => p.planId === null && p !== form);
     state.plans = [...plans.map(toForm), ...unsaved];
-    state.notice = `Saved ${form.name.trim()}. The pricing section on the home page now shows it.`;
+    toast.success(`Saved ${form.name.trim()}. The pricing section on the home page now shows it.`);
   } catch (err: any) {
     form.saving = false;
 
@@ -93,14 +103,10 @@ function onDelete(state: PricingState, form: PlanForm) {
     return;
   }
 
-  if (!confirm(`Delete the ${form.name} plan?`)) {
-    return;
-  }
-
   let plans = deletePlan(form.planId);
   let unsaved = state.plans.filter((p) => p.planId === null);
   state.plans = [...plans.map(toForm), ...unsaved];
-  state.notice = `Deleted ${form.name}.`;
+  toast.success(`Deleted ${form.name}.`);
 }
 
 function err(form: PlanForm, field: string): string {
@@ -108,68 +114,65 @@ function err(form: PlanForm, field: string): string {
 }
 
 <PlanEditor (form: PlanForm, state: PricingState)>
-  <form class={["card", "ed-card", form.planId === null && "is-new"]} onsubmit={() => onSave(state, form)}>
-    <div class="card-head row">
-      <h2>{form.name || "New plan"}</h2>
-      <span e:if={form.highlighted} class="pill is-accent">Most popular</span>
-    </div>
+  <form onsubmit={() => onSave(state, form)}>
+    <Card class={["ed-card", form.planId === null && "is-new"].filter(Boolean).join(" ")}>
+      <CardHeader>
+        <CardTitle level={2}>{form.name || "New plan"}</CardTitle>
+        <CardAction e:if={form.highlighted}><Badge variant="accent">Most popular</Badge></CardAction>
+      </CardHeader>
 
-    <div class="card-body stack">
-      <div class="ed-row">
-        <div class="field">
-          <label for={`name-${form.id}`}>Name</label>
-          <input id={`name-${form.id}`} class={err(form, "name") && "is-error"} value={form.name} required>
-          <p e:if={err(form, "name")} class="error">{err(form, "name")}</p>
+      <CardContent class="stack">
+        <div class="ed-row">
+          <Field label="Name" error={err(form, "name")} required>
+            <Input value={form.name} required />
+          </Field>
+
+          <Field label="Price per month"
+                 error={err(form, "priceCents")}
+                 description={`Shows as ${formatPrice(Math.round((form.price ?? 0) * 100))}`}>
+            <NumberInput value={form.price} min={0} step={0.01} buttons="none" format={{ style: "currency", currency: "USD" }} locale="en-US" />
+          </Field>
         </div>
 
-        <div class="field">
-          <label for={`price-${form.id}`}>Price per month</label>
-          <div class="ed-price">
-            <span>$</span>
-            <input id={`price-${form.id}`} class={err(form, "priceCents") && "is-error"} type="number" min="0" step="0.01" value={form.price}>
-          </div>
-          <p e:if={err(form, "priceCents")} class="error">{err(form, "priceCents")}</p>
-          <p e:else class="hint">Shows as {formatPrice(Math.round(Number(form.price) * 100))}</p>
-        </div>
-      </div>
+        <Field label="Who it's for">
+          <Input value={form.blurb} />
+        </Field>
 
-      <div class="field">
-        <label for={`blurb-${form.id}`}>Who it's for</label>
-        <input id={`blurb-${form.id}`} value={form.blurb}>
-      </div>
+        <Field label="Features" description="One per line.">
+          <Textarea value={form.featuresText} placeholder="One per line" />
+        </Field>
 
-      <div class="field">
-        <label for={`features-${form.id}`}>Features</label>
-        <textarea id={`features-${form.id}`} value={form.featuresText} placeholder="One per line"/>
-        <p class="hint">One per line.</p>
-      </div>
+        <div class="ed-row">
+          <Field label="Button label" error={err(form, "cta")}>
+            <Input value={form.cta} />
+          </Field>
 
-      <div class="ed-row">
-        <div class="field">
-          <label for={`cta-${form.id}`}>Button label</label>
-          <input id={`cta-${form.id}`} class={err(form, "cta") && "is-error"} value={form.cta}>
-          <p e:if={err(form, "cta")} class="error">{err(form, "cta")}</p>
+          <Field label="Order">
+            <NumberInput value={form.sortOrder} min={0} buttons="end" />
+          </Field>
         </div>
 
-        <div class="field">
-          <label for={`order-${form.id}`}>Order</label>
-          <input id={`order-${form.id}`} type="number" min="0" value={form.sortOrder}>
-        </div>
-      </div>
+        <Label><Checkbox checked={form.highlighted} /> Feature as most popular</Label>
+      </CardContent>
 
-      <label><input type="checkbox" checked={form.highlighted}> Feature as most popular</label>
-    </div>
-
-    <div class="card-foot">
-      <button type="button" class="is-ghost is-sm" onclick={() => onDelete(state, form)}>{form.planId ? "Delete" : "Discard"}</button>
-      <button type="submit" class="is-primary is-sm" disabled={form.saving}>{form.planId ? "Save plan" : "Add plan"}</button>
-    </div>
+      <CardFooter>
+        <AlertDialog e:if={form.planId} size="sm" title={`Delete the ${form.name} plan?`}>
+          <Button slot="trigger" variant="ghost" size="sm">Delete</Button>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="danger" onclick={() => onDelete(state, form)}>Delete plan</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialog>
+        <Button e:else variant="ghost" size="sm" onclick={() => onDelete(state, form)}>Discard</Button>
+        <Button type="submit" variant="primary" size="sm" loading={form.saving}>{form.planId ? "Save plan" : "Add plan"}</Button>
+      </CardFooter>
+    </Card>
   </form>
 </PlanEditor>
 
 <html lang="en" class="page-admin-pricing" (
   plans: Plan[],
-  private state: PricingState = { plans: plans.map(toForm), notice: "", added: 0 },
+  private state: PricingState = { plans: plans.map(toForm), added: 0 },
 )>
   <head>
     <title>Pricing: Launchkiln admin</title>
@@ -180,10 +183,8 @@ function err(form: PlanForm, field: string): string {
     <AdminShell current="/admin/pricing" title="Pricing plans">
       <div slot="actions" class="cluster">
         <a class="link-muted" href="/#pricing" target="_blank">View on site</a>
-        <button type="button" class="is-primary" onclick={() => onAdd(state)}>New plan</button>
+        <Button variant="primary" onclick={() => onAdd(state)}>New plan</Button>
       </div>
-
-      <p e:if={state.notice} class="callout is-success ed-notice" role="status">{state.notice}</p>
 
       <div class="ed-grid">
         <PlanEditor e:for={form of state.plans} {form} {state} />

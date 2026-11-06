@@ -1,6 +1,14 @@
 import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { ValidationError } from "@elements/app";
+import { Card, CardContent, CardFooter } from "@elements/ui/card";
+import { Field } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
+import { NumberInput } from "@elements/ui/number-input";
+import { Textarea } from "@elements/ui/textarea";
+import { Button } from "@elements/ui/button";
+import { AlertDialog, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@elements/ui/alert-dialog";
+import { toast } from "@elements/ui/toast";
 import { AdminShell } from "#app/shared/templates/admin-shell";
 import { Faq, deleteFaq, saveFaq } from "#app/shared/services/content";
 
@@ -9,14 +17,13 @@ interface FaqForm {
   faqId: string | null;
   question: string;
   answer: string;
-  sortOrder: number;
+  sortOrder: number | null;
   saving: boolean;
   errors: Record<string, string[]>;
 }
 
 interface FaqState {
   faqs: FaqForm[];
-  notice: string;
   added: number;
 }
 
@@ -50,10 +57,10 @@ function onSave(state: FaqState, form: FaqForm) {
   form.errors = {};
 
   try {
-    let faqs = saveFaq(form.faqId, { question: form.question, answer: form.answer, sortOrder: Number(form.sortOrder) });
+    let faqs = saveFaq(form.faqId, { question: form.question, answer: form.answer, sortOrder: form.sortOrder ?? 0 });
     let unsaved = state.faqs.filter((f) => f.faqId === null && f !== form);
     state.faqs = [...faqs.map(toForm), ...unsaved];
-    state.notice = "Saved. The FAQ on the home page is up to date.";
+    toast.success("Saved. The FAQ on the home page is up to date.");
   } catch (err: any) {
     form.saving = false;
 
@@ -72,14 +79,10 @@ function onDelete(state: FaqState, form: FaqForm) {
     return;
   }
 
-  if (!confirm("Delete this question?")) {
-    return;
-  }
-
   let faqs = deleteFaq(form.faqId);
   let unsaved = state.faqs.filter((f) => f.faqId === null);
   state.faqs = [...faqs.map(toForm), ...unsaved];
-  state.notice = "Deleted the question.";
+  toast.success("Deleted the question.");
 }
 
 function err(form: FaqForm, field: string): string {
@@ -87,36 +90,40 @@ function err(form: FaqForm, field: string): string {
 }
 
 <FaqEditor (form: FaqForm, state: FaqState)>
-  <form class={["card", "ed-card", form.faqId === null && "is-new"]} onsubmit={() => onSave(state, form)}>
-    <div class="card-body stack">
-      <div class="field">
-        <label for={`q-${form.id}`}>Question</label>
-        <input id={`q-${form.id}`} class={err(form, "question") && "is-error"} value={form.question} required>
-        <p e:if={err(form, "question")} class="error">{err(form, "question")}</p>
-      </div>
+  <form onsubmit={() => onSave(state, form)}>
+    <Card class={["ed-card", form.faqId === null && "is-new"].filter(Boolean).join(" ")}>
+      <CardContent class="stack">
+        <Field label="Question" error={err(form, "question")} required>
+          <Input value={form.question} required />
+        </Field>
 
-      <div class="field">
-        <label for={`a-${form.id}`}>Answer</label>
-        <textarea id={`a-${form.id}`} class={err(form, "answer") && "is-error"} value={form.answer}/>
-        <p e:if={err(form, "answer")} class="error">{err(form, "answer")}</p>
-      </div>
+        <Field label="Answer" error={err(form, "answer")}>
+          <Textarea value={form.answer} />
+        </Field>
 
-      <div class="field">
-        <label for={`o-${form.id}`}>Order</label>
-        <input id={`o-${form.id}`} class="faq-order" type="number" min="0" value={form.sortOrder}>
-      </div>
-    </div>
+        <Field label="Order">
+          <NumberInput class="faq-order" value={form.sortOrder} min={0} buttons="end" />
+        </Field>
+      </CardContent>
 
-    <div class="card-foot">
-      <button type="button" class="is-ghost is-sm" onclick={() => onDelete(state, form)}>{form.faqId ? "Delete" : "Discard"}</button>
-      <button type="submit" class="is-primary is-sm" disabled={form.saving}>{form.faqId ? "Save" : "Add question"}</button>
-    </div>
+      <CardFooter>
+        <AlertDialog e:if={form.faqId} size="sm" title="Delete this question?">
+          <Button slot="trigger" variant="ghost" size="sm">Delete</Button>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="danger" onclick={() => onDelete(state, form)}>Delete question</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialog>
+        <Button e:else variant="ghost" size="sm" onclick={() => onDelete(state, form)}>Discard</Button>
+        <Button type="submit" variant="primary" size="sm" loading={form.saving}>{form.faqId ? "Save" : "Add question"}</Button>
+      </CardFooter>
+    </Card>
   </form>
 </FaqEditor>
 
 <html lang="en" class="page-admin-faq" (
   faqs: Faq[],
-  private state: FaqState = { faqs: faqs.map(toForm), notice: "", added: 0 },
+  private state: FaqState = { faqs: faqs.map(toForm), added: 0 },
 )>
   <head>
     <title>FAQ: Launchkiln admin</title>
@@ -127,10 +134,8 @@ function err(form: FaqForm, field: string): string {
     <AdminShell current="/admin/faq" title="FAQ">
       <div slot="actions" class="cluster">
         <a class="link-muted" href="/#faq" target="_blank">View on site</a>
-        <button type="button" class="is-primary" onclick={() => onAdd(state)}>New question</button>
+        <Button variant="primary" onclick={() => onAdd(state)}>New question</Button>
       </div>
-
-      <p e:if={state.notice} class="callout is-success ed-notice" role="status">{state.notice}</p>
 
       <div class="faq-list stack">
         <FaqEditor e:for={form of state.faqs} {form} {state} />
