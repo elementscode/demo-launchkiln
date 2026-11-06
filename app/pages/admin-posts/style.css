@@ -9,6 +9,10 @@
   background: var(--bg-muted);
 }
 
+.ap-title {
+  min-width: 8rem;
+}
+
 .ap-title a {
   color: var(--ink);
   font-weight: var(--weight-semibold);
@@ -34,9 +38,4 @@
     width: 64px;
     height: 36px;
   }
-}
-
-.ap-table .ap-title {
-  min-width: 8rem;
-  white-space: normal;
 }

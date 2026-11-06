@@ -28,7 +28,7 @@ function updated(d: Date): string {
           <thead>
             <tr>
               <TableHead>Cover</TableHead>
-              <TableHead>Title</TableHead>
+              <TableHead wrap>Title</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Updated</TableHead>
             </tr>
@@ -39,7 +39,7 @@ function updated(d: Date): string {
                 <img e:if={p.coverId} class="ap-thumb" src={coverUrl(p.coverId, p.coverHash)} alt="" width="96" height="54">
                 <span e:else class="ap-thumb"></span>
               </TableCell>
-              <TableCell class="ap-title">
+              <TableCell wrap class="ap-title">
                 <a href={`/admin/posts/${p.id}`}>{p.title}</a>
                 <p class="hint">/blog/{p.slug}</p>
               </TableCell>
