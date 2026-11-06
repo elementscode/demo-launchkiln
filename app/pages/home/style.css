@@ -1,7 +1,5 @@
 @import "#app/shared/styles/page.css";
 
-/* Launchkiln home. */
-
 .lk-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
@@ -346,14 +344,7 @@
     order: 0;
   }
 
-  .lk-faq-list p {
-  margin: 0;
-  max-width: 60ch;
-  color: var(--ink-soft);
-  line-height: var(--leading-relaxed);
-}
-
-.lk-faq .lk-section-head {
+  .lk-faq .lk-section-head {
     position: static;
   }
 
