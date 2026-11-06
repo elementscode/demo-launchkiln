@@ -2,6 +2,19 @@ import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { File, ValidationError, raw, redirect } from "@elements/app";
 import { marked } from "marked";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@elements/ui/tabs";
+import { Field, FieldSet, FieldLegend } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
+import { Textarea } from "@elements/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@elements/ui/radio-group";
+import { Checkbox } from "@elements/ui/checkbox";
+import { Label } from "@elements/ui/label";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent, CardFooter } from "@elements/ui/card";
+import { Alert } from "@elements/ui/alert";
+import { Empty } from "@elements/ui/empty";
+import { AlertDialog, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@elements/ui/alert-dialog";
+import { toast } from "@elements/ui/toast";
 import { AdminShell } from "#app/shared/templates/admin-shell";
 import { coverUrl } from "#app/shared/services/media";
 import { Post, PostInput, deletePost, savePost, slugify } from "#app/shared/services/posts";
@@ -10,7 +23,6 @@ interface Editor {
   tab: string;
   slugTouched: boolean;
   saving: boolean;
-  saved: boolean;
   error: string;
   errors: Record<string, string[]>;
 }
@@ -35,7 +47,6 @@ function onTitle(form: PostInput, editor: Editor) {
 
 function onSave(post: Post, isNew: boolean, form: PostInput, editor: Editor) {
   editor.saving = true;
-  editor.saved = false;
   editor.error = "";
   editor.errors = {};
 
@@ -50,7 +61,7 @@ function onSave(post: Post, isNew: boolean, form: PostInput, editor: Editor) {
     Object.assign(post, saved);
     form.cover = null;
     form.removeCover = false;
-    editor.saved = true;
+    toast.success("Saved.");
   } catch (err: any) {
     if (err instanceof ValidationError && err.errors) {
       editor.errors = err.errors as Record<string, string[]>;
@@ -63,10 +74,6 @@ function onSave(post: Post, isNew: boolean, form: PostInput, editor: Editor) {
 }
 
 function onDelete(post: Post) {
-  if (!confirm(`Delete “${post.title}”? This can't be undone.`)) {
-    return;
-  }
-
   deletePost(post.id);
   redirect("/admin/posts");
 }
@@ -87,7 +94,7 @@ function currentCover(post: Post, form: PostInput): string {
   post: Post,
   isNew: boolean,
   private form: PostInput = toForm(post),
-  private editor: Editor = { tab: "write", slugTouched: !isNew, saving: false, saved: false, error: "", errors: {} },
+  private editor: Editor = { tab: "write", slugTouched: !isNew, saving: false, error: "", errors: {} },
 )>
   <head>
     <title>{isNew ? "New post" : post.title}: Launchkiln admin</title>
@@ -98,87 +105,85 @@ function currentCover(post: Post, form: PostInput): string {
     <AdminShell current="/admin/posts" title={isNew ? "New post" : "Edit post"}>
       <div slot="actions" class="cluster">
         <a class="link-muted" href="/admin/posts">All posts</a>
-        <a e:if={!isNew && post.publishedAt} class="button is-sm" href={`/blog/${post.slug}`} target="_blank">View on blog</a>
+        <Button e:if={!isNew && post.publishedAt} size="sm" href={`/blog/${post.slug}`} attrs={{ target: "_blank" }}>View on blog</Button>
       </div>
 
       <form class="pe" onsubmit={() => onSave(post, isNew, form, editor)}>
-        <div class="card">
-          <div class="card-body stack">
-            <div class="field">
-              <label for="pe-title">Title</label>
-              <input id="pe-title"
-                     class={["is-lg", fieldError(editor, "title") && "is-error"]}
+        <Card>
+          <CardContent class="stack">
+            <Field label="Title" error={fieldError(editor, "title")} required>
+              <Input size="lg"
                      value={form.title}
                      oninput={() => onTitle(form, editor)}
                      placeholder="What's this post about?"
-                     required>
-              <p e:if={fieldError(editor, "title")} class="error">{fieldError(editor, "title")}</p>
-            </div>
+                     required />
+            </Field>
 
-            <div class="field">
-              <label for="pe-slug">URL</label>
+            <Field label="URL" error={fieldError(editor, "slug")} required>
               <div class="pe-slug">
                 <span>/blog/</span>
-                <input id="pe-slug"
-                       class={["is-sm", fieldError(editor, "slug") && "is-error"]}
-                       value={form.slug}
-                       oninput={() => editor.slugTouched = true}
-                       required>
+                <Input size="sm" value={form.slug} oninput={() => editor.slugTouched = true} required />
               </div>
-              <p e:if={fieldError(editor, "slug")} class="error">{fieldError(editor, "slug")}</p>
-            </div>
+            </Field>
 
-            <div class="field">
-              <label for="pe-excerpt">Summary</label>
-              <textarea id="pe-excerpt" rows="2" value={form.excerpt} placeholder="One or two sentences for the blog index and search results."/>
-            </div>
+            <Field label="Summary">
+              <Textarea rows={2} value={form.excerpt} placeholder="One or two sentences for the blog index and search results." />
+            </Field>
 
-            <div class="tabs">
-              <div class="tab-list" role="tablist">
-                <button type="button" role="tab" class={["tab", editor.tab === "write" && "is-active"]} aria-selected={editor.tab === "write"} onclick={() => editor.tab = "write"}>Write</button>
-                <button type="button" role="tab" class={["tab", editor.tab === "preview" && "is-active"]} aria-selected={editor.tab === "preview"} onclick={() => editor.tab = "preview"}>Preview</button>
-              </div>
-
-              <div class="tab-panel">
-                <textarea e:if={editor.tab === "write"}
-                          class="pe-body"
-                          aria-label="Body in markdown"
+            <Tabs value={editor.tab}>
+              <TabsList label="Body">
+                <TabsTrigger value="write">Write</TabsTrigger>
+                <TabsTrigger value="preview">Preview</TabsTrigger>
+              </TabsList>
+              <TabsContent value="write">
+                <Textarea class="pe-body"
+                          autosize={false}
                           value={form.body}
-                          placeholder="Write in markdown. ## for a heading, **bold**, - for a list."/>
-                <div e:else class="prose pe-preview">{raw(preview(form.body))}</div>
-              </div>
-            </div>
-          </div>
-        </div>
+                          placeholder="Write in markdown. ## for a heading, **bold**, - for a list."
+                          attrs={{ "aria-label": "Body in markdown" }} />
+              </TabsContent>
+              <TabsContent value="preview">
+                <div class="prose pe-preview">{raw(preview(form.body))}</div>
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
 
-        <div class="pe-side card">
-          <div class="card-body stack is-lg">
-            <fieldset class="pe-status stack is-sm">
-              <legend>Status</legend>
-              <label><input type="radio" name="status" checked={!form.published} onchange={() => form.published = false}> Draft, only you can see it</label>
-              <label><input type="radio" name="status" checked={form.published} onchange={() => form.published = true}> Published on the blog</label>
-            </fieldset>
+        <Card class="pe-side">
+          <CardContent class="stack is-lg">
+            <FieldSet>
+              <FieldLegend variant="label">Status</FieldLegend>
+              <RadioGroup value={form.published ? "published" : "draft"}
+                          onValueChange={(v) => form.published = v === "published"}
+                          attrs={{ "aria-label": "Status" }}>
+                <Label><RadioGroupItem value="draft" /> Draft, only you can see it</Label>
+                <Label><RadioGroupItem value="published" /> Published on the blog</Label>
+              </RadioGroup>
+            </FieldSet>
 
-            <div class="field stack is-sm">
-              <label for="pe-cover">Cover image</label>
+            <Field label="Cover image" description="PNG, JPEG, WebP, or GIF up to 5 MB. 16:9 looks best." error={fieldError(editor, "cover")}>
               <img e:if={currentCover(post, form) && !form.cover} class="pe-cover" src={currentCover(post, form)} alt="Current cover" width="1600" height="900">
-              <div e:elseif={form.cover} class="pe-cover-empty">{form.cover!.name} will upload on save</div>
-              <div e:else class="pe-cover-empty">No cover</div>
-              <input id="pe-cover" type="file" accept="image/png,image/jpeg,image/webp,image/gif" value={form.cover}>
-              <p class="hint">PNG, JPEG, WebP, or GIF up to 5 MB. 16:9 looks best.</p>
-              <p e:if={fieldError(editor, "cover")} class="error">{fieldError(editor, "cover")}</p>
-              <label e:if={post.coverId && !form.cover}><input type="checkbox" checked={form.removeCover}> Remove the cover</label>
-            </div>
+              <Empty e:elseif={form.cover} variant="outline" class="pe-cover-empty" description={`${form.cover!.name} will upload on save`} />
+              <Empty e:else variant="outline" class="pe-cover-empty" description="No cover" />
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" value={form.cover}>
+            </Field>
 
-            <p e:if={editor.error} class="error" role="alert">{editor.error}</p>
-            <p e:if={editor.saved} class="hint" role="status">Saved.</p>
-          </div>
+            <Label e:if={post.coverId && !form.cover}><Checkbox checked={form.removeCover} /> Remove the cover</Label>
 
-          <div class="card-foot">
-            <button e:if={!isNew} type="button" class="is-ghost is-danger is-sm" onclick={() => onDelete(post)}>Delete</button>
-            <button type="submit" class="is-primary" disabled={editor.saving}>{isNew ? "Create post" : "Save changes"}</button>
-          </div>
-        </div>
+            <Alert e:if={editor.error} variant="danger" description={editor.error} />
+          </CardContent>
+
+          <CardFooter>
+            <AlertDialog e:if={!isNew} size="sm" title={`Delete “${post.title}”?`} description="This can't be undone.">
+              <Button slot="trigger" variant="danger" size="sm">Delete</Button>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction variant="danger" onclick={() => onDelete(post)}>Delete post</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialog>
+            <Button type="submit" variant="primary" loading={editor.saving}>{isNew ? "Create post" : "Save changes"}</Button>
+          </CardFooter>
+        </Card>
       </form>
     </AdminShell>
   </body>

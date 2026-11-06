@@ -12,7 +12,7 @@
   top: var(--space-6);
 }
 
-.pe textarea.pe-body {
+.pe .pe-body {
   min-height: 28rem;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
@@ -35,21 +35,8 @@
 }
 
 .pe-cover-empty {
-  display: grid;
-  place-items: center;
-  width: 100%;
   aspect-ratio: 16 / 9;
-  border: 1px dashed var(--rule-strong);
-  border-radius: var(--radius-md);
-  color: var(--ink-dim);
-  font-size: var(--text-sm);
-}
-
-.pe-status label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
+  padding: var(--space-4);
 }
 
 .pe-side .card-foot {
