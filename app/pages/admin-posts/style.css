@@ -1,15 +1,5 @@
 @import "#app/shared/styles/page.css";
 
-.ap-table {
-  width: 100%;
-  margin: 0;
-  font-size: var(--text-sm);
-}
-
-.ap-table td {
-  vertical-align: middle;
-}
-
 .ap-thumb {
   display: block;
   width: 96px;
@@ -33,11 +23,6 @@
   margin: var(--space-1) 0 0;
 }
 
-.ap-empty {
-  padding: var(--space-12);
-  text-align: center;
-}
-
 @media (max-width: 30rem) {
   .ap-table th:nth-child(4),
   .ap-table td:nth-child(4),
@@ -49,4 +34,9 @@
     width: 64px;
     height: 36px;
   }
+}
+
+.ap-table .ap-title {
+  min-width: 8rem;
+  white-space: normal;
 }

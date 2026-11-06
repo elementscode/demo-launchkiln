@@ -1,5 +1,11 @@
 import "./style.css";
 import { redirect, session } from "@elements/app";
+import {
+  SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarGroup,
+  SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger,
+} from "@elements/ui/sidebar";
+import { Button } from "@elements/ui/button";
+import { Toaster } from "@elements/ui/toast";
 import { signout } from "#app/shared/services/auth";
 import { Mark } from "#app/shared/templates/site";
 
@@ -16,34 +22,49 @@ function onSignout() {
 }
 
 <AdminShell (current: string, title: string)>
-  <div class="app has-sidebar admin">
-    <aside class="admin-side">
-      <a class="site-brand row" href="/"><Mark /> Launchkiln</a>
+  <SidebarProvider class="admin">
+    <Sidebar label="Admin">
+      <SidebarHeader>
+        <a class="site-brand row admin-brand" href="/"><Mark /> Launchkiln</a>
+      </SidebarHeader>
 
-      <nav class="admin-nav stack is-xs" aria-label="Admin">
-        <a e:for={item of NAV} href={item.href} aria-current={current === item.href ? "page" : undefined}>
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-            <path d={item.icon} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          {item.label}
-        </a>
-      </nav>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu class="admin-nav">
+              <SidebarMenuItem e:for={item of NAV}>
+                <SidebarMenuButton href={item.href} isActive={current === item.href}>
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <path d={item.icon} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span>{item.label}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
 
-      <div class="admin-me stack is-sm">
+      <SidebarFooter class="admin-me stack is-sm">
         <p class="hint truncate">{session.get("userName")}</p>
         <div class="cluster is-sm">
           <a class="link-muted" href="/" target="_blank">View site</a>
-          <button type="button" class="is-ghost is-sm" onclick={() => onSignout()}>Sign out</button>
+          <Button variant="link" size="sm" onclick={() => onSignout()}>Sign out</Button>
         </div>
-      </div>
-    </aside>
+      </SidebarFooter>
+    </Sidebar>
 
-    <main class="app-main admin-main">
+    <SidebarInset class="admin-main">
       <header class="admin-head row">
-        <h1>{title}</h1>
+        <div class="row gap-2">
+          <SidebarTrigger />
+          <h1>{title}</h1>
+        </div>
         <div class="cluster is-sm"><slot name="actions"/></div>
       </header>
       <slot/>
-    </main>
-  </div>
+    </SidebarInset>
+  </SidebarProvider>
+
+  <Toaster richColors />
 </AdminShell>

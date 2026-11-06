@@ -1,5 +1,10 @@
 import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
+import { Table, TableHead, TableCell } from "@elements/ui/table";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Card } from "@elements/ui/card";
+import { Empty, EmptyContent } from "@elements/ui/empty";
 import { AdminShell } from "#app/shared/templates/admin-shell";
 import { coverUrl } from "#app/shared/services/media";
 import { Post } from "#app/shared/services/posts";
@@ -16,42 +21,45 @@ function updated(d: Date): string {
   </head>
   <body>
     <AdminShell current="/admin/posts" title="Blog posts">
-      <a slot="actions" class="button is-primary" href="/admin/posts/new">New post</a>
+      <Button slot="actions" variant="primary" href="/admin/posts/new">New post</Button>
 
-      <div class="card">
-        <table e:if={posts.length > 0} class="ap-table">
+      <Table e:if={posts.length > 0} label="Blog posts" class="card ap-table">
+        <table>
           <thead>
             <tr>
-              <th>Cover</th>
-              <th>Title</th>
-              <th>Status</th>
-              <th>Updated</th>
+              <TableHead>Cover</TableHead>
+              <TableHead>Title</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Updated</TableHead>
             </tr>
           </thead>
           <tbody>
             <tr e:for={p of posts}>
-              <td>
+              <TableCell>
                 <img e:if={p.coverId} class="ap-thumb" src={coverUrl(p.coverId, p.coverHash)} alt="" width="96" height="54">
                 <span e:else class="ap-thumb"></span>
-              </td>
-              <td class="ap-title">
+              </TableCell>
+              <TableCell class="ap-title">
                 <a href={`/admin/posts/${p.id}`}>{p.title}</a>
                 <p class="hint">/blog/{p.slug}</p>
-              </td>
-              <td>
-                <span e:if={p.publishedAt} class="pill is-success"><span class="pill-dot"></span>Published</span>
-                <span e:else class="pill">Draft</span>
-              </td>
-              <td>{updated(p.updatedAt)}</td>
+              </TableCell>
+              <TableCell>
+                <Badge e:if={p.publishedAt} variant="success" dot>Published</Badge>
+                <Badge e:else variant="secondary">Draft</Badge>
+              </TableCell>
+              <TableCell>{updated(p.updatedAt)}</TableCell>
             </tr>
           </tbody>
         </table>
+      </Table>
 
-        <div e:if={posts.length === 0} class="ap-empty stack is-sm">
-          <p>No posts yet. Your first one will show on the blog as soon as you publish it.</p>
-          <div><a class="button is-primary" href="/admin/posts/new">Write a post</a></div>
-        </div>
-      </div>
+      <Card e:if={posts.length === 0}>
+        <Empty title="No posts yet" description="Your first one will show on the blog as soon as you publish it.">
+          <EmptyContent>
+            <Button variant="primary" href="/admin/posts/new">Write a post</Button>
+          </EmptyContent>
+        </Empty>
+      </Card>
     </AdminShell>
   </body>
 </html>
