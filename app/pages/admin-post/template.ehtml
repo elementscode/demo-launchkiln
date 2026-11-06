@@ -34,7 +34,7 @@ function toForm(post: Post): PostInput {
     excerpt: post.excerpt,
     body: post.body,
     published: post.publishedAt !== null,
-    cover: null,
+    cover: [],
     removeCover: false,
   };
 }
@@ -59,7 +59,7 @@ function onSave(post: Post, isNew: boolean, form: PostInput, editor: Editor) {
     }
 
     Object.assign(post, saved);
-    form.cover = null;
+    form.cover = [];
     form.removeCover = false;
     toast.success("Saved.");
   } catch (err: any) {
@@ -162,13 +162,13 @@ function currentCover(post: Post, form: PostInput): string {
             </FieldSet>
 
             <Field label="Cover image" description="PNG, JPEG, WebP, or GIF up to 5 MB. 16:9 looks best." error={fieldError(editor, "cover")}>
-              <img e:if={currentCover(post, form) && !form.cover} class="pe-cover" src={currentCover(post, form)} alt="Current cover" width="1600" height="900">
-              <Empty e:elseif={form.cover} variant="outline" class="pe-cover-empty" description={`${form.cover!.name} will upload on save`} />
+              <img e:if={currentCover(post, form) && !form.cover.length} class="pe-cover" src={currentCover(post, form)} alt="Current cover" width="1600" height="900">
+              <Empty e:elseif={form.cover.length} variant="outline" class="pe-cover-empty" description={`${form.cover[0].name} will upload on save`} />
               <Empty e:else variant="outline" class="pe-cover-empty" description="No cover" />
-              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" value={form.cover}>
+              <Input type="file" files={form.cover} attrs={{ accept: "image/png,image/jpeg,image/webp,image/gif" }} />
             </Field>
 
-            <Label e:if={post.coverId && !form.cover}><Checkbox checked={form.removeCover} /> Remove the cover</Label>
+            <Label e:if={post.coverId && !form.cover.length}><Checkbox checked={form.removeCover} /> Remove the cover</Label>
 
             <Alert e:if={editor.error} variant="danger" description={editor.error} />
           </CardContent>

@@ -6,7 +6,7 @@ import { signInAs } from "#app/test-helpers";
 let slug = `hello-${crypto.randomUUID().slice(0, 8)}`;
 
 function input(over: Partial<PostInput> = {}): PostInput {
-  return { title: "Hello", slug, excerpt: "", body: "# Hi", published: false, cover: null, removeCover: false, ...over };
+  return { title: "Hello", slug, excerpt: "", body: "# Hi", published: false, cover: [], removeCover: false, ...over };
 }
 
 async function refused(fn: () => unknown | Promise<unknown>): Promise<unknown> {

@@ -19,7 +19,7 @@ export interface PostInput {
   excerpt: string;
   body: string;
   published: boolean;
-  cover: File | null;
+  cover: File[];
   removeCover: boolean;
 }
 
@@ -97,9 +97,11 @@ export function savePost(id: string | null, input: PostInput): Post {
     errors.slug = ["Use lowercase letters, numbers, and single dashes."];
   }
 
-  if (input.cover && !COVER_TYPES.has(input.cover.contentType)) {
+  let cover = input.cover[0];
+
+  if (cover && !COVER_TYPES.has(cover.contentType)) {
     errors.cover = ["Upload a PNG, JPEG, WebP, or GIF."];
-  } else if (input.cover && input.cover.size > MAX_COVER_BYTES) {
+  } else if (cover && cover.size > MAX_COVER_BYTES) {
     errors.cover = ["Covers can be up to 5 MB."];
   }
 
@@ -117,10 +119,10 @@ export function savePost(id: string | null, input: PostInput): Post {
     let current = id ? getById(id) : null;
     let coverId = input.removeCover ? null : current?.coverId ?? null;
 
-    if (input.cover) {
+    if (cover) {
       coverId = sql<{ id: string }>(`
         insert into media (name, contentType, data)
-             values (${input.cover.name}, ${input.cover.contentType}, ${input.cover.data})
+             values (${cover.name}, ${cover.contentType}, ${cover.data})
           returning id
       `).firstOrThrow().id;
     }
