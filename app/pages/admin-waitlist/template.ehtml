@@ -144,6 +144,8 @@ function percent(n: number, of: number): string {
                    reorderable={false}
                    pinnable={false}
                    hideable={false}
+                   viewMenu={false}
+                   savedViews={false}
                    groupable={false}>
           <div slot="tools" class="row gap-2">
             <label for="aw-sort" class="hint">Sort by</label>
