@@ -2,6 +2,9 @@ import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { LiveView } from "@elements/app";
 import type { Listener } from "@elements/app";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Input } from "@elements/ui/input";
 import { Site } from "#app/shared/templates/site";
 import { SignupPosition, WaitlistTotal } from "#app/shared/services/waitlist";
 
@@ -39,7 +42,7 @@ function places(position: number): { id: string; n: number }[] {
     <div class="stack is-sm">
       <h1>{me.position === 1 ? "You're first in line." : "Your place in line"}</h1>
       <p class="lede">{(me.position - 1).toLocaleString("en-US")} ahead of you, {Math.max(total - me.position, 0).toLocaleString("en-US")} behind.</p>
-      <p class="wl-live hint"><span class="pill is-success"><span class="pill-dot"></span>Live</span> This page moves as the list does.</p>
+      <p class="wl-live hint"><Badge variant="success" dot>Live</Badge> This page moves as the list does.</p>
     </div>
   </div>
 
@@ -82,8 +85,8 @@ function places(position: number): { id: string; n: number }[] {
           <p>{friendsLabel(positions.at(0)?.referrals ?? 0)} Every friend who joins through this link moves you ahead of everyone with fewer referrals.</p>
           <div class="wl-link">
             <label class="sr-only" for="referral-link">Your referral link</label>
-            <input id="referral-link" type="text" value={link} readonly onfocus={(e) => (e.target as HTMLInputElement).select()}>
-            <button type="button" class="is-primary" onclick={() => onCopy(link, share)}>{share.copied ? "Copied" : "Copy link"}</button>
+            <Input value={link} readonly attrs={{ id: "referral-link" }} onfocus={(e) => (e.target as HTMLInputElement).select()} />
+            <Button variant="primary" onclick={() => onCopy(link, share)}>{share.copied ? "Copied" : "Copy link"}</Button>
           </div>
           <p class="hint">Bookmark this page to check your place. Joining again with the same email brings you back here.</p>
         </section>

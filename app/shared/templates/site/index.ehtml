@@ -1,4 +1,5 @@
 import "./style.css";
+import { Button } from "@elements/ui/button";
 
 const NAV = [
   { href: "/#features", label: "Features" },
@@ -27,7 +28,7 @@ const NAV = [
            class="link-muted site-nav-link"
            href={item.href}
            aria-current={current === item.href ? "page" : undefined}>{item.label}</a>
-        <a class="button is-primary is-sm" href="/#join">Join the waitlist</a>
+        <Button variant="primary" size="sm" href="/#join">Join the waitlist</Button>
       </nav>
     </div>
   </header>

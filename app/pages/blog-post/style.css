@@ -34,10 +34,6 @@
 
 .post-cta {
   margin-top: var(--space-14);
-  padding: var(--space-8);
-  border-radius: var(--radius-2xl);
-  background: var(--bg-soft);
-  border: 1px solid var(--rule-soft);
 }
 
 .post-cta h2 {

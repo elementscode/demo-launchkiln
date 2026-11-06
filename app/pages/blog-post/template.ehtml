@@ -4,6 +4,8 @@ import { raw } from "@elements/app";
 import { Site } from "#app/shared/templates/site";
 import { coverUrl } from "#app/shared/services/media";
 import { Post, readingMinutes } from "#app/shared/services/posts";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent } from "@elements/ui/card";
 import { PostCard, postDate } from "#app/shared/templates/post-card";
 
 <html lang="en" class="page-blog-post" (post: Post, html: string, more: Post[])>
@@ -33,10 +35,14 @@ import { PostCard, postDate } from "#app/shared/templates/post-card";
           <div class="page-shell is-prose">
             <div class="prose post-body">{raw(html)}</div>
 
-            <aside class="post-cta stack">
-              <h2>Launchkiln opens early next year</h2>
-              <p>Join the waitlist for an early invite and 30% off your first year.</p>
-              <div><a class="button is-primary" href="/#join">Join the waitlist</a></div>
+            <aside class="post-cta">
+              <Card>
+                <CardContent class="stack">
+                  <h2>Launchkiln opens early next year</h2>
+                  <p>Join the waitlist for an early invite and 30% off your first year.</p>
+                  <div><Button variant="primary" href="/#join">Join the waitlist</Button></div>
+                </CardContent>
+              </Card>
             </aside>
           </div>
         </article>
