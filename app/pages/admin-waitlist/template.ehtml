@@ -1,14 +1,53 @@
 import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { LiveView } from "@elements/app";
+import { DataTable, type DataTableColumn, type Sort } from "@elements/ui/data-table";
+import { NativeSelect } from "@elements/ui/native-select";
+import { Card, CardContent } from "@elements/ui/card";
+import { Button } from "@elements/ui/button";
+import { Empty } from "@elements/ui/empty";
 import { AdminShell } from "#app/shared/templates/admin-shell";
 import { Signup } from "#app/shared/services/waitlist";
 
-type SortKey = string;
-
-interface Filters {
+interface View {
   query: string;
-  sort: SortKey;
+  sort: string;
+  sorting: Sort[];
+}
+
+// The Sort by choices, as the table's sort keys.
+const SORTS: Record<string, Sort[]> = {
+  position: [{ id: "position", desc: false }],
+  newest: [{ id: "createdAt", desc: true }],
+  referrals: [{ id: "referrals", desc: true }, { id: "position", desc: false }],
+};
+
+function sortKey(sorting: Sort[]): string {
+  let key = Object.keys(SORTS).find((k) => JSON.stringify(SORTS[k]) === JSON.stringify(sorting));
+  return key ?? "";
+}
+
+function columns(rows: LiveView<Signup>): DataTableColumn[] {
+  return [
+    { key: "position", header: "Place", type: "number", sortUndefined: "last" },
+    { key: "email", header: "Email", rowHeader: true },
+    { key: "referrals", header: "Referrals", type: "number", sortDescFirst: true },
+    {
+      id: "referredBy",
+      header: "Referred by",
+      value: (r) => r.referredBy ? rows.find((x) => x.id === r.referredBy)?.email ?? "" : "",
+      searchable: false,
+    },
+    {
+      key: "createdAt",
+      header: "Joined",
+      type: "datetime",
+      format: { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" },
+      sortDescFirst: true,
+      searchable: false,
+    },
+    { key: "code", header: "Status page", type: "link", href: (r) => `/waitlist/${r.code}`, sortable: false },
+  ];
 }
 
 interface Stats {
@@ -51,33 +90,14 @@ function emails(rows: LiveView<Signup>): Map<string, string> {
   return byId;
 }
 
-function visible(rows: LiveView<Signup>, filters: Filters): Signup[] {
-  let q = filters.query.trim().toLowerCase();
-  let matched = q ? rows.filter((r) => r.email.includes(q) || r.code.includes(q)) : rows.filter(() => true);
-
-  switch (filters.sort) {
-    case "newest":
-      return matched.sort((a, b) => +b.createdAt - +a.createdAt);
-
-    case "referrals":
-      return matched.sort((a, b) => b.referrals - a.referrals || (a.position ?? 0) - (b.position ?? 0));
-
-    default:
-      return matched.sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
-  }
-}
-
 function percent(n: number, of: number): string {
   return of === 0 ? "0%" : `${Math.round((n / of) * 100)}%`;
 }
 
-function joined(d: Date): string {
-  return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-}
-
 <html lang="en" class="page-admin-waitlist" (
   signups: LiveView<Signup>,
-  private filters: Filters = { query: "", sort: "position" },
+  private view: View = { query: "", sort: "position", sorting: SORTS.position },
+  private cols: DataTableColumn[] = columns(signups),
 )>
   <head>
     <title>Waitlist: Launchkiln admin</title>
@@ -86,69 +106,59 @@ function joined(d: Date): string {
   </head>
   <body>
     <AdminShell current="/admin/waitlist" title="Waitlist">
-      <a slot="actions" class="button" href="/admin/waitlist/export" download>Export CSV</a>
+      <Button slot="actions" href="/admin/waitlist/export" attrs={{ download: true }}>Export CSV</Button>
 
       <div class="stack is-lg">
         <div class="aw-stats">
-          <div class="card aw-stat"><div class="card-body stack is-xs">
+          <Card class="aw-stat"><CardContent class="stack is-xs">
             <p class="hint">Signups</p>
             <p class="aw-stat-value">{stats(signups).total.toLocaleString("en-US")}</p>
-          </div></div>
-          <div class="card aw-stat"><div class="card-body stack is-xs">
+          </CardContent></Card>
+          <Card class="aw-stat"><CardContent class="stack is-xs">
             <p class="hint">Joined through a referral</p>
             <p class="aw-stat-value">{percent(stats(signups).referred, stats(signups).total)}</p>
-          </div></div>
-          <div class="card aw-stat"><div class="card-body stack is-xs">
+          </CardContent></Card>
+          <Card class="aw-stat"><CardContent class="stack is-xs">
             <p class="hint">Joined in the last 24 hours</p>
             <p class="aw-stat-value">{stats(signups).today}</p>
-          </div></div>
-          <div class="card aw-stat"><div class="card-body stack is-xs">
+          </CardContent></Card>
+          <Card class="aw-stat"><CardContent class="stack is-xs">
             <p class="hint">Top referrer</p>
             <p class="aw-stat-value">{stats(signups).top?.referrals ?? 0}</p>
             <p class="hint truncate">{stats(signups).top?.email ?? "No one yet"}</p>
-          </div></div>
+          </CardContent></Card>
         </div>
 
-        <div class="card">
-          <div class="card-head aw-toolbar row">
-            <label class="sr-only" for="aw-search">Search signups</label>
-            <input id="aw-search" type="search" class="is-sm" placeholder="Search by email or code" value={filters.query}>
-            <div class="row gap-2">
-              <label for="aw-sort" class="hint">Sort by</label>
-              <select id="aw-sort" class="is-sm" value={filters.sort}>
-                <option value="position">Place in line</option>
-                <option value="newest">Newest</option>
-                <option value="referrals">Most referrals</option>
-              </select>
-            </div>
+        <DataTable data={signups}
+                   columns={cols}
+                   label="Signups"
+                   search={view.query}
+                   searchPlaceholder="Search by email or code"
+                   sorting={view.sorting}
+                   onSortingChange={(sorting) => view.sort = sortKey(sorting)}
+                   pageSize={50}
+                   pageSizes={[25, 50, 100]}
+                   columnMenu={false}
+                   filterable={false}
+                   exportable={false}
+                   reorderable={false}
+                   pinnable={false}
+                   hideable={false}
+                   groupable={false}>
+          <div slot="tools" class="row gap-2">
+            <label for="aw-sort" class="hint">Sort by</label>
+            <NativeSelect value={view.sort}
+                          size="sm"
+                          placeholder={view.sort ? "" : "Custom"}
+                          onchange={() => view.sorting = SORTS[view.sort] ?? view.sorting}
+                          attrs={{ id: "aw-sort" }}>
+              <option value="position">Place in line</option>
+              <option value="newest">Newest</option>
+              <option value="referrals">Most referrals</option>
+            </NativeSelect>
           </div>
-
-          <div class="aw-table-wrap">
-            <table class="aw-table">
-              <thead>
-                <tr>
-                  <th class="num">Place</th>
-                  <th>Email</th>
-                  <th class="num">Referrals</th>
-                  <th>Referred by</th>
-                  <th>Joined</th>
-                  <th>Status page</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr e:for={s of visible(signups, filters)} oninsert={(e) => e.target.classList.add("aw-new")}>
-                  <td class="num">{s.position ?? ""}</td>
-                  <td>{s.email}</td>
-                  <td class="num">{s.referrals}</td>
-                  <td>{s.referredBy ? emails(signups).get(s.referredBy) ?? "" : ""}</td>
-                  <td>{joined(s.createdAt)}</td>
-                  <td><a class="link-action" href={`/waitlist/${s.code}`} target="_blank">{s.code}</a></td>
-                </tr>
-              </tbody>
-            </table>
-            <p e:if={visible(signups, filters).length === 0} class="aw-empty">No signups match “{filters.query}”.</p>
-          </div>
-        </div>
+          <Empty slot="empty" title={`No signups match “${view.query}”.`} />
+        </DataTable>
       </div>
     </AdminShell>
   </body>
