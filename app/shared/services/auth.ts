@@ -1,10 +1,10 @@
-import { AuthError, session, sql } from "@elements/app";
+import { AuthError, session, db } from "@elements/app";
 
 export const DEMO_ADMIN = { email: "admin@launchkiln.test", password: "launchkiln" };
 
 /** True when the demo seed's admin exists, so its login can be shown. */
 export function hasDemoAdmin(): boolean {
-  return !sql(`select 1 from users where email = ${DEMO_ADMIN.email}`).empty();
+  return !db.query`select 1 from users where email = ${DEMO_ADMIN.email}`.empty();
 }
 
 /** @rpc */
@@ -15,12 +15,12 @@ export function signin(email: string, password: string) {
     throw new AuthError("Enter your email and password.");
   }
 
-  let user = sql<{ id: string; email: string }>(`
+  let user = db.query<{ id: string; email: string }>`
     select id, email
       from users
      where email = ${address}
        and passwordHash = crypt(${password}, passwordHash)
-  `).first();
+  `.first();
 
   if (!user) {
     throw new AuthError("That email and password don't match an account.");

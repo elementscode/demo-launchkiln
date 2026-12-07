@@ -1,4 +1,4 @@
-import { Channel, ForbiddenError, LiveTable, ValidationError, sql } from "@elements/app";
+import { Channel, ForbiddenError, LiveTable, ValidationError, sql, db } from "@elements/app";
 
 export interface Signup {
   id: string;
@@ -42,11 +42,11 @@ export let signups: LiveTable<Signup> = new LiveTable<Signup>({
 
 export let signupPositions: LiveTable<SignupPosition> = new LiveTable<SignupPosition>({
   table: "signups",
-  select: ({ code }) => sql<SignupPosition>(`
+  select: ({ code }) => sql`
     select id, createdAt, code, referrals, position
       from signups
      where code = ${code}
-  `),
+  `,
   insert: refuse,
   update: refuse,
   delete: refuse,
@@ -55,7 +55,7 @@ export let signupPositions: LiveTable<SignupPosition> = new LiveTable<SignupPosi
 export const waitlistTotal = new Channel<WaitlistTotal>("waitlistTotal");
 
 export function countSignups(): number {
-  return sql<{ n: number }>(`select count(*)::int as n from signups`).firstOrThrow().n;
+  return db.query<{ n: number }>`select count(*)::int as n from signups`.firstOrThrow().n;
 }
 
 /** The code of a signup, or "" when no signup has it. */
@@ -64,7 +64,7 @@ export function findReferrer(code: string | undefined): string {
     return "";
   }
 
-  let row = sql<{ code: string }>(`select code from signups where code = ${code}`).first();
+  let row = db.query<{ code: string }>`select code from signups where code = ${code}`.first();
 
   return row?.code ?? "";
 }
@@ -85,18 +85,18 @@ export function joinWaitlist(form: JoinForm): string {
     throw new ValidationError("Enter a valid email address.");
   }
 
-  let existing = sql<{ code: string }>(`select code from signups where email = ${email}`).first();
+  let existing = db.query<{ code: string }>`select code from signups where email = ${email}`.first();
 
   if (existing) {
     return existing.code;
   }
 
-  let row = sql<{ code: string }>(`
+  let row = db.query<{ code: string }>`
     insert into signups (email, referredBy)
          values (${email}, (select id from signups where code = ${form.ref || null}))
     on conflict (email) do update set email = excluded.email
       returning code
-  `).firstOrThrow();
+  `.firstOrThrow();
 
   waitlistTotal.notify({ total: countSignups() });
 

@@ -1,11 +1,11 @@
-import { NotFoundError, Request, Response, sql } from "@elements/app";
+import { NotFoundError, Request, Response, db } from "@elements/app";
 import { countSignups, signupPositions, waitlistTotal } from "#app/shared/services/waitlist";
 import html from "./template";
 
 export default function route(req: Request, res: Response) {
   let code = req.params.code;
 
-  if (sql(`select 1 from signups where code = ${code}`).empty()) {
+  if (db.query`select 1 from signups where code = ${code}`.empty()) {
     throw new NotFoundError("no signup with that link");
   }
 

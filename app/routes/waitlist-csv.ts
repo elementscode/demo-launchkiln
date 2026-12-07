@@ -1,4 +1,4 @@
-import { Request, Response, sql } from "@elements/app";
+import { Request, Response, db } from "@elements/app";
 import { isUserAdminOrThrow } from "#app/shared/services/admin";
 
 interface Row {
@@ -27,12 +27,12 @@ export function toCsv(rows: Row[]): string {
 export default function waitlistCsv(req: Request, res: Response) {
   isUserAdminOrThrow();
 
-  let rows = sql<Row>(`
+  let rows = db.query<Row>`
     select s.position, s.email, s.referrals, r.email as referredByEmail, s.code, s.createdAt
       from signups s
       left join signups r on r.id = s.referredBy
      order by s.position nulls last
-  `).all();
+  `.all();
 
   let day = new Date().toISOString().slice(0, 10);
 

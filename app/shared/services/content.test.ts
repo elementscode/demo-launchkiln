@@ -1,4 +1,4 @@
-import { ForbiddenError, ValidationError, assert, equal, sql, test } from "@elements/app";
+import { ForbiddenError, ValidationError, assert, equal, test, db } from "@elements/app";
 import { PlanInput, deleteFaq, formatPrice, listFaqs, listPlans, saveFaq, savePlan } from "#app/shared/services/content";
 import { signInAs } from "#app/test-helpers";
 
@@ -64,7 +64,7 @@ test("site content", () => {
     equal(added.question, "Nonprofits?");
 
     saveFaq(added.id, { question: "Nonprofit discount?", answer: "Half off.", sortOrder: 0 });
-    equal(sql<{ q: string }>(`select question as q from faqs where id = ${added.id}`).firstOrThrow().q, "Nonprofit discount?");
+    equal(db.query<{ q: string }>`select question as q from faqs where id = ${added.id}`.firstOrThrow().q, "Nonprofit discount?");
 
     deleteFaq(added.id);
     assert(!listFaqs().some((f) => f.id === added.id));

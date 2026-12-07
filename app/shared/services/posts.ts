@@ -1,4 +1,4 @@
-import { FieldErrors, File, ValidationError, sql, tx } from "@elements/app";
+import { FieldErrors, File, ValidationError, sql, db } from "@elements/app";
 import { isUserAdminOrThrow } from "#app/shared/services/admin";
 
 export interface Post {
@@ -29,46 +29,46 @@ const COVER_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
-const COLUMNS = sql.raw(`
+const COLUMNS = sql`
   p.id, p.updatedAt, p.title, p.slug, p.excerpt, p.body, p.coverId, p.publishedAt,
   m.hash as coverHash
-`);
+`;
 
 export function listPublished(): Post[] {
-  return sql<Post>(`
+  return db.query<Post>`
     select ${COLUMNS}
       from posts p
       left join media m on m.id = p.coverId
      where p.publishedAt is not null and p.publishedAt <= now()
      order by p.publishedAt desc
-  `).all();
+  `.all();
 }
 
 export function getPublishedBySlug(slug: string): Post {
-  return sql<Post>(`
+  return db.query<Post>`
     select ${COLUMNS}
       from posts p
       left join media m on m.id = p.coverId
      where p.slug = ${slug} and p.publishedAt is not null and p.publishedAt <= now()
-  `).firstOrThrow("post not found");
+  `.firstOrThrow("post not found");
 }
 
 export function listAll(): Post[] {
-  return sql<Post>(`
+  return db.query<Post>`
     select ${COLUMNS}
       from posts p
       left join media m on m.id = p.coverId
      order by p.updatedAt desc
-  `).all();
+  `.all();
 }
 
 export function getById(id: string): Post {
-  return sql<Post>(`
+  return db.query<Post>`
     select ${COLUMNS}
       from posts p
       left join media m on m.id = p.coverId
      where p.id = ${id}
-  `).firstOrThrow("post not found");
+  `.firstOrThrow("post not found");
 }
 
 export function readingMinutes(body: string): number {
@@ -105,7 +105,7 @@ export function savePost(id: string | null, input: PostInput): Post {
     errors.cover = ["Covers can be up to 5 MB."];
   }
 
-  let taken = sql(`select 1 from posts where slug = ${input.slug} and id is distinct from ${id}`).empty() === false;
+  let taken = db.query`select 1 from posts where slug = ${input.slug} and id is distinct from ${id}`.empty() === false;
 
   if (taken) {
     errors.slug = ["Another post already uses this slug."];
@@ -115,16 +115,16 @@ export function savePost(id: string | null, input: PostInput): Post {
     throw new ValidationError(errors);
   }
 
-  return tx(() => {
+  return db.tx(() => {
     let current = id ? getById(id) : null;
     let coverId = input.removeCover ? null : current?.coverId ?? null;
 
     if (cover) {
-      coverId = sql<{ id: string }>(`
+      coverId = db.query<{ id: string }>`
         insert into media (name, contentType, data)
              values (${cover.name}, ${cover.contentType}, ${cover.data})
           returning id
-      `).firstOrThrow().id;
+      `.firstOrThrow().id;
     }
 
     // Publishing keeps the original date; unpublishing clears it. The date
@@ -132,7 +132,7 @@ export function savePost(id: string | null, input: PostInput): Post {
     let publishedAt = input.published ? current?.publishedAt ?? null : null;
 
     let saved = id
-      ? sql<{ id: string }>(`
+      ? db.query<{ id: string }>`
           update posts
              set title = ${input.title.trim()},
                  slug = ${input.slug},
@@ -142,15 +142,15 @@ export function savePost(id: string | null, input: PostInput): Post {
                  publishedAt = case when ${input.published} then coalesce(${publishedAt}::timestamptz, now()) end
            where id = ${id}
           returning id
-        `).firstOrThrow("post not found")
-      : sql<{ id: string }>(`
+        `.firstOrThrow("post not found")
+      : db.query<{ id: string }>`
           insert into posts (title, slug, excerpt, body, coverId, publishedAt)
                values (${input.title.trim()}, ${input.slug}, ${input.excerpt.trim()}, ${input.body}, ${coverId}, case when ${input.published} then now() end)
             returning id
-        `).firstOrThrow();
+        `.firstOrThrow();
 
     if (current?.coverId && current.coverId !== coverId) {
-      sql(`delete from media where id = ${current.coverId}`);
+      db.query`delete from media where id = ${current.coverId}`;
     }
 
     return getById(saved.id);
@@ -161,12 +161,12 @@ export function savePost(id: string | null, input: PostInput): Post {
 export function deletePost(id: string) {
   isUserAdminOrThrow();
 
-  tx(() => {
+  db.tx(() => {
     let post = getById(id);
-    sql(`delete from posts where id = ${id}`);
+    db.query`delete from posts where id = ${id}`;
 
     if (post.coverId) {
-      sql(`delete from media where id = ${post.coverId}`);
+      db.query`delete from media where id = ${post.coverId}`;
     }
   });
 }

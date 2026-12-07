@@ -1,4 +1,4 @@
-import { NotFoundError, assert, sql, test } from "@elements/app";
+import { NotFoundError, assert, test, db } from "@elements/app";
 import route from "./index";
 
 function render(slug: string): unknown {
@@ -8,14 +8,14 @@ function render(slug: string): unknown {
 test("blog post", () => {
   test("a published post renders", () => {
     let slug = `hi-${crypto.randomUUID().slice(0, 8)}`;
-    sql(`insert into posts (title, slug, body, publishedAt) values ('Hi', ${slug}, '## Hello', now())`);
+    db.query`insert into posts (title, slug, body, publishedAt) values ('Hi', ${slug}, '## Hello', now())`;
 
     assert(render(slug) !== undefined);
   });
 
   test("a draft is a 404", () => {
     let slug = `draft-${crypto.randomUUID().slice(0, 8)}`;
-    sql(`insert into posts (title, slug, body) values ('Draft', ${slug}, 'wip')`);
+    db.query`insert into posts (title, slug, body) values ('Draft', ${slug}, 'wip')`;
 
     let threw = false;
 

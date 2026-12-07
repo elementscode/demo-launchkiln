@@ -1,4 +1,4 @@
-import { FieldErrors, ValidationError, sql, tx } from "@elements/app";
+import { FieldErrors, ValidationError, db } from "@elements/app";
 import { isUserAdminOrThrow } from "#app/shared/services/admin";
 
 export interface Plan {
@@ -20,19 +20,19 @@ export interface Faq {
 }
 
 export function listPlans(): Plan[] {
-  return sql<Plan>(`
+  return db.query<Plan>`
     select id, name, priceCents, blurb, features, cta, highlighted, sortOrder
       from plans
      order by sortOrder, createdAt
-  `).all();
+  `.all();
 }
 
 export function listFaqs(): Faq[] {
-  return sql<Faq>(`
+  return db.query<Faq>`
     select id, question, answer, sortOrder
       from faqs
      order by sortOrder, createdAt
-  `).all();
+  `.all();
 }
 
 export function formatPrice(cents: number): string {
@@ -88,14 +88,14 @@ export function savePlan(id: string | null, input: PlanInput): Plan[] {
 
   let features = input.features.map((f) => f.trim()).filter((f) => f.length > 0);
 
-  tx(() => {
+  db.tx(() => {
     // One plan is featured at most, so featuring this one unfeatures the rest.
     if (input.highlighted) {
-      sql(`update plans set highlighted = false where id is distinct from ${id}`);
+      db.query`update plans set highlighted = false where id is distinct from ${id}`;
     }
 
     if (id) {
-      sql(`
+      db.query`
         update plans
            set name = ${input.name.trim()},
                priceCents = ${input.priceCents},
@@ -105,12 +105,12 @@ export function savePlan(id: string | null, input: PlanInput): Plan[] {
                highlighted = ${input.highlighted},
                sortOrder = ${input.sortOrder}
          where id = ${id}
-      `);
+      `;
     } else {
-      sql(`
+      db.query`
         insert into plans (name, priceCents, blurb, features, cta, highlighted, sortOrder)
              values (${input.name.trim()}, ${input.priceCents}, ${input.blurb.trim()}, ${features}, ${input.cta.trim()}, ${input.highlighted}, ${input.sortOrder})
-      `);
+      `;
     }
   });
 
@@ -120,7 +120,7 @@ export function savePlan(id: string | null, input: PlanInput): Plan[] {
 /** @rpc */
 export function deletePlan(id: string): Plan[] {
   isUserAdminOrThrow();
-  sql(`delete from plans where id = ${id}`);
+  db.query`delete from plans where id = ${id}`;
 
   return listPlans();
 }
@@ -144,18 +144,18 @@ export function saveFaq(id: string | null, input: FaqInput): Faq[] {
   }
 
   if (id) {
-    sql(`
+    db.query`
       update faqs
          set question = ${input.question.trim()},
              answer = ${input.answer.trim()},
              sortOrder = ${input.sortOrder}
        where id = ${id}
-    `);
+    `;
   } else {
-    sql(`
+    db.query`
       insert into faqs (question, answer, sortOrder)
            values (${input.question.trim()}, ${input.answer.trim()}, ${input.sortOrder})
-    `);
+    `;
   }
 
   return listFaqs();
@@ -164,7 +164,7 @@ export function saveFaq(id: string | null, input: FaqInput): Faq[] {
 /** @rpc */
 export function deleteFaq(id: string): Faq[] {
   isUserAdminOrThrow();
-  sql(`delete from faqs where id = ${id}`);
+  db.query`delete from faqs where id = ${id}`;
 
   return listFaqs();
 }

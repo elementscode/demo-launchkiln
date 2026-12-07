@@ -1,4 +1,4 @@
-import { ValidationError, assert, equal, sql, test } from "@elements/app";
+import { ValidationError, assert, equal, test, db } from "@elements/app";
 import { findReferrer, joinWaitlist, signupPositions } from "#app/shared/services/waitlist";
 
 interface Row {
@@ -8,13 +8,13 @@ interface Row {
 }
 
 function row(email: string): Row {
-  return sql<Row>(`select email, referrals, position from signups where email = ${email}`).firstOrThrow();
+  return db.query<Row>`select email, referrals, position from signups where email = ${email}`.firstOrThrow();
 }
 
 test("waitlist", () => {
   // A position ranks the whole line, so these tests start from an empty one.
   // The test's transaction rolls the delete back, and the seed signups stay.
-  sql(`delete from signups`);
+  db.query`delete from signups`;
 
   test("a signup joins at the back of the line", () => {
     joinWaitlist({ email: "ada@example.com", ref: "" });
@@ -29,7 +29,7 @@ test("waitlist", () => {
     let again = joinWaitlist({ email: "ada@example.com", ref: "" });
 
     equal(first, again);
-    equal(sql<{ n: number }>(`select count(*)::int as n from signups`).firstOrThrow().n, 1);
+    equal(db.query<{ n: number }>`select count(*)::int as n from signups`.firstOrThrow().n, 1);
   });
 
   test("a bad email is refused", () => {
@@ -63,7 +63,7 @@ test("waitlist", () => {
   test("an unknown referral code is ignored", () => {
     joinWaitlist({ email: "solo@example.com", ref: "nope" });
 
-    equal(sql<{ referredBy: string | null }>(`select referredBy from signups where email = 'solo@example.com'`).firstOrThrow().referredBy, null);
+    equal(db.query<{ referredBy: string | null }>`select referredBy from signups where email = 'solo@example.com'`.firstOrThrow().referredBy, null);
     equal(findReferrer("nope"), "");
   });
 
@@ -72,10 +72,10 @@ test("waitlist", () => {
     joinWaitlist({ email: "b@example.com", ref: a });
     joinWaitlist({ email: "c@example.com", ref: "" });
 
-    sql(`delete from signups where email = 'b@example.com'`);
+    db.query`delete from signups where email = 'b@example.com'`;
 
     equal(row("a@example.com").referrals, 0);
-    equal(sql<{ p: number[] }>(`select array_agg(position order by position) as p from signups`).firstOrThrow().p, [1, 2]);
+    equal(db.query<{ p: number[] }>`select array_agg(position order by position) as p from signups`.firstOrThrow().p, [1, 2]);
   });
 
   test("the status page's view carries no email", () => {

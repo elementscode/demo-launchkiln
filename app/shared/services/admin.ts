@@ -1,7 +1,7 @@
-import { ForbiddenError, redirect, sql, session } from "@elements/app";
+import { ForbiddenError, redirect, session, db } from "@elements/app";
 
 export function isUserAdmin(userId: string): boolean {
-  return !sql(`select 1 from users where id = ${userId} and role = 'admin'`).empty();
+  return !db.query`select 1 from users where id = ${userId} and role = 'admin'`.empty();
 }
 
 export function isUserAdminOrThrow() {

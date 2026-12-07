@@ -1,4 +1,4 @@
-import { sql } from "@elements/app";
+import { db } from "@elements/app";
 
 export interface MediaBytes {
   id: string;
@@ -14,9 +14,9 @@ export function coverUrl(coverId: string | null, coverHash: string | null): stri
 }
 
 export function readMedia(id: string): MediaBytes {
-  return sql<MediaBytes>(`
+  return db.query<MediaBytes>`
     select id, name, contentType, hash, data
       from media
      where id = ${id}
-  `).firstOrThrow("image not found");
+  `.firstOrThrow("image not found");
 }
