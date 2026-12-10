@@ -1,12 +1,10 @@
 ![A marketing site with a referral waitlist, built by Claude Code on Elements: the home page hero with an invoice stamped paid, a payment notification and the waitlist form.](https://elements.dev/demos/01a0f417-e8ad-7900-b01b-5aee50c6ca2f/poster?v=cc1da6193af1)
 
-# A marketing site with a referral waitlist, built by Claude Code on Elements
+# Build your own marketing site and waitlist
 
-> Launchkiln is a full-stack app built with Claude Code on Elements.
+This repo is a finished marketing site and waitlist, built by Claude Code on Elements. One command runs your own copy. Use the app as it is, or ask Claude Code for the changes you want.
 
-A home page with pricing and FAQ, a blog, and a waitlist where referral links move people up the list live, plus an admin for posts, plans and CSV export.
-
-Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want. The [demo page](https://elements.dev/demos/01a0f417-e8ad-7900-b01b-5aee50c6ca2f) has the prompt that built this app.
+A home page with pricing and FAQ, a blog, and a waitlist where referral links move people up the list live, plus an admin for posts, plans and CSV export. The [demo page](https://elements.dev/demos/01a0f417-e8ad-7900-b01b-5aee50c6ca2f) has the prompt that built this app. The source is MIT licensed.
 
 ## Run it on your machine
 
